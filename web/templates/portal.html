@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}NovaCorp — Portail client{% endblock %}
+{% block content %}
+<h1>Bienvenue, {{ user['full_name'] }}</h1>
+<p>Identifiant compte : {{ user['id'] }} — Rôle : {{ user['role'] }}</p>
+
+<table>
+  <tr><th>Facture</th><th>Montant</th></tr>
+  {% for inv in invoices %}
+  <tr><td>{{ inv['label'] }}</td><td>{{ inv['amount'] }}</td></tr>
+  {% else %}
+  <tr><td colspan="2">Aucune facture.</td></tr>
+  {% endfor %}
+</table>
+
+{% if user['role'] == 'admin' %}
+<p style="margin-top:20px;"><a href="{{ url_for('diagnostic') }}">Outil de diagnostic réseau (admin)</a></p>
+{% endif %}
+
+<p style="margin-top:30px;"><a href="{{ url_for('logout') }}">Se déconnecter</a></p>
+{% endblock %}

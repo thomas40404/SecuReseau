@@ -1,0 +1,46 @@
+services:
+
+  novacorp-files:
+    build: ./files
+    container_name: novacorp-files
+    networks:
+      novacorp-net:
+        ipv4_address: 10.13.0.10
+    ports:
+      - "8081:80"     # accès optionnel depuis Kali via localhost, en plus de l'IP interne
+
+  novacorp-infra:
+    build: ./infra
+    container_name: novacorp-infra
+    networks:
+      novacorp-net:
+        ipv4_address: 10.13.0.20
+    ports:
+      - "2121:21"
+      - "2222:22"
+      - "2323:23"
+
+  novacorp-client:
+    build: ./client
+    container_name: novacorp-client
+    depends_on:
+      - novacorp-infra
+    networks:
+      novacorp-net:
+        ipv4_address: 10.13.0.21
+
+  novacorp-web:
+    build: ./web
+    container_name: novacorp-web
+    networks:
+      novacorp-net:
+        ipv4_address: 10.13.0.30
+    ports:
+      - "8080:80"
+
+networks:
+  novacorp-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.13.0.0/24

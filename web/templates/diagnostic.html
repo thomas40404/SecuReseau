@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}NovaCorp — Diagnostic réseau{% endblock %}
+{% block content %}
+<h1>Outil de diagnostic réseau</h1>
+<p>Testez la connectivité vers un hôte du réseau NovaCorp.</p>
+<form method="post">
+  <label>Hôte à tester</label>
+  <input type="text" name="host" placeholder="ex: 127.0.0.1" value="127.0.0.1">
+  <button type="submit">Lancer le ping</button>
+</form>
+{% if output %}
+<pre style="background:#111;color:#0f0;padding:15px;border-radius:4px;overflow:auto;">{{ output }}</pre>
+{% endif %}
+{% endblock %}

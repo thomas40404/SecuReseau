@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>NovaCorp Intranet (cache — version archivée)</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:40px; background:#eef2f6; }
+  .wrap { max-width:800px; margin:auto; background:#fff; border-radius:6px; padding:30px; box-shadow:0 1px 4px rgba(0,0,0,.1); }
+  h1 { color:#1b3a5c; }
+  table { width:100%; border-collapse:collapse; margin-top:20px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #eee; }
+  th { background:#1b3a5c; color:#fff; }
+  .notice { background:#fff6e5; border:1px solid #f0d58c; padding:12px 16px; border-radius:4px; margin-top:20px; font-size:.95em; }
+  code { background:#f0f0f0; padding:1px 5px; border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Intranet NovaCorp — Annuaire IT</h1>
+  <p><em>Page archivée automatiquement le 14/09/2026, avant migration du portail. Certains liens peuvent être obsolètes.</em></p>
+
+  <table>
+    <tr><th>Nom</th><th>Service</th><th>Poste</th><th>Rôle</th></tr>
+    <tr><td>Julien Dupont</td><td>Infrastructure IT</td><td>4102</td><td>Administrateur systèmes</td></tr>
+    <tr><td>Sophie Lemmens</td><td>Direction</td><td>4001</td><td>Directrice générale</td></tr>
+    <tr><td>Marc Olivier</td><td>Support IT</td><td>4110</td><td>Technicien support N1</td></tr>
+    <tr><td>Aline Petit</td><td>Comptabilité</td><td>4205</td><td>Comptable</td></tr>
+  </table>
+
+  <div class="notice">
+    <strong>Rappel politique de sécurité (procédure IT-07) :</strong>
+    tout compte de service temporaire créé pendant une migration doit suivre
+    le schéma de mot de passe standard du service infrastructure :
+    <code>Prénom + année de naissance</code>. Pensez à le modifier après la
+    bascule vers la prod (voir ticket #2026-0914).
+  </div>
+
+  <div class="notice">
+    <strong>Portail client :</strong> accessible en interne sur
+    <code>http://client.novacorp.local/</code> (ou directement par IP sur le
+    VLAN serveurs). Authentification à conserver confidentielle — un compte
+    de test <code>test / test123</code> existe encore sur l'environnement de
+    recette, à ne pas utiliser en prod.
+  </div>
+</div>
+</body>
+</html>
