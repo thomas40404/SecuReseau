@@ -122,3 +122,9 @@ Cible : `http://10.13.0.30/`
 - Brute-force : 3 points (mot de passe SSH ou FTP trouvé + commande correcte)
 - Web : 5 points (SQLi 2, IDOR 2, Command Injection 1)
 - Synthèse : 2 points (tableau complet et cohérent)
+
+**Pages d'aide.** Une page d'aide par mission est disponible sur demande
+(`AIDE-MISSION-1.md` à `AIDE-MISSION-5.md`), à remettre au surveillant qui
+coche les pages consultées par groupe. **Chaque page consultée retire 0.5
+point** sur la note finale (déduction appliquée après calcul du barème
+ci-dessus, cumulable sur les 5 missions, donc jusqu'à -2.5 pts au total).
