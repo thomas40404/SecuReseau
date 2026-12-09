@@ -1,6 +1,12 @@
-# Examen pratique — Sécurité des réseaux (2h, sans accès Internet)
+# Projet — Concevoir l'examen pratique du cours de sécurité réseau
 
-Conçu à partir des ressources réelles déjà utilisées en TP (dépôt `secu_tp`), pas d'un scénario fictif inventé : les images Docker et les missions ci-dessous sont celles déjà vérifiées et testées pendant le cours (TP1 à TP6).
+Le but du travail est de concevoir l'examen pratique (2h, sans accès Internet) de ce cours, en reflétant ce qui a été vu en TP et en couvrant la matière de plusieurs séances. Ce dépôt contient la proposition finale du groupe, basée sur l'infrastructure réelle déjà utilisée en TP1-TP6 (dépôt `secu_tp`), pas sur un scénario inventé.
+
+## Contenu de ce dépôt
+
+- **`README.md`** (ce fichier) : la conception de l'examen — images Docker, sites autorisés, scénario, déroulé minuté.
+- **`ENONCE-ETUDIANTS.md`** : l'énoncé tel qu'il serait distribué aux étudiants le jour de l'examen.
+- **`CORRIGE.md`** : le corrigé complet, le tableau de défense, les réponses au QCM et à la question ouverte, et le barème indicatif — à ne pas distribuer.
 
 ---
 
@@ -44,7 +50,7 @@ Justification : l'intégralité des TP de ce cours a déjà démontré que chaqu
 
 ## 3. Scénario — fil rouge "ACME-BE" (continuité avec les TP)
 
-On reprend l'entreprise fictive **ACME-BE**, déjà utilisée en TP1/TP2, pour donner un fil narratif cohérent à l'examen : vous êtes mandatés pour un test d'intrusion complet de son infrastructure, du renseignement initial jusqu'à la compromission d'un serveur interne.
+On reprend l'entreprise fictive **ACME-BE**, déjà utilisée en TP1/TP2, pour donner un fil narratif cohérent à l'examen : les étudiants sont mandatés pour un test d'intrusion complet de son infrastructure, du renseignement initial jusqu'à la compromission d'un serveur interne.
 
 L'examen couvre la matière de **5 séances** (TP1 → TP3, TP4+TP5 combinés, TP6), avec des missions réduites par rapport aux TP complets pour tenir en 2h.
 
@@ -60,15 +66,9 @@ L'examen couvre la matière de **5 séances** (TP1 → TP3, TP4+TP5 combinés, T
 | 5 | Exploitation / pivot | 25 min | TP6 (Missions 0-1 uniquement) | Identifier CVE-2023-46604 sur ActiveMQ, obtenir une session Metasploit root — le pivot complet (Missions 2-4) reste un bonus pour qui termine en avance |
 | 6 | Synthèse + QCM + question ouverte | 10 min | — | Tableau défense + questions théoriques + exercice de synthèse |
 
-**Note sur TP6** : le labo complet (6 missions, pivot + SUID + exfiltration) prend plus d'1h même avec la méthode en main — ce qui est cohérent avec notre propre test en conditions réelles. Pour un examen de 2h couvrant aussi 4 autres séances, seules les Missions 0 et 1 (identification de la CVE + obtention d'une session) sont exigées ; le reste est un bonus explicite pour les étudiants rapides, pas une attente de base.
+**Note sur TP6** : le labo complet (6 missions, pivot + SUID + exfiltration) prend plus d'1h même avec la méthode en main — ce qui est cohérent avec un test en conditions réelles. Pour un examen de 2h couvrant aussi 4 autres séances, seules les Missions 0 et 1 (identification de la CVE + obtention d'une session) sont exigées ; le reste est un bonus explicite pour les étudiants rapides, pas une attente de base.
 
----
-
-## ⚠️ Changement par rapport à la version précédente de ce dépôt
-
-Ce dépôt contenait une première ébauche ("NovaCorp") : un environnement Docker inventé de toutes pièces. Les consignes finales du projet autorisent — et encouragent — à réutiliser les ressources réelles déjà vues en TP plutôt que d'inventer un nouveau scénario. Ce README, `ENONCE-ETUDIANTS.md` et `CORRIGE.md` ont donc été remplacés par la version finale basée sur l'infrastructure réelle des TP1-TP6. Les dossiers `client/`, `files/`, `infra/`, `web/` et `docker-compose.yml` correspondent à l'ancienne ébauche NovaCorp et ne sont plus utilisés — à supprimer ou à archiver si besoin.
-
-## Checklist de préparation VM (rappel)
+## Checklist de préparation VM
 
 - [ ] Toutes les images listées en section 1 pré-tirées (`docker pull` ou `docker compose pull`), testées **une fois sans réseau** pour confirmer qu'aucune ne retente un accès internet
 - [ ] `searchsploit -u` lancé la veille
