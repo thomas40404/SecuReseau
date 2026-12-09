@@ -17,5 +17,11 @@
 <p style="margin-top:20px;"><a href="{{ url_for('diagnostic') }}">Outil de diagnostic réseau (admin)</a></p>
 {% endif %}
 
+{% if session_role == 'admin' and session_user_id == user['id'] %}
+<p style="margin-top:20px; background:#fff6e5; border:1px solid #f0d58c; padding:10px; border-radius:4px;">
+  Authentification administrateur confirmée — FLAG{sqli_login_bypass}
+</p>
+{% endif %}
+
 <p style="margin-top:30px;"><a href="{{ url_for('logout') }}">Se déconnecter</a></p>
 {% endblock %}

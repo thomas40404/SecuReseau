@@ -6,12 +6,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # --- Compte SSH : lié à l'indice OSINT (prénom + année de naissance) -------
 RUN useradd -m -s /bin/bash jdupont && echo 'jdupont:Julien1991' | chpasswd
+RUN echo 'FLAG{bruteforce_ssh_reussi}' > /home/jdupont/flag.txt && chown jdupont:jdupont /home/jdupont/flag.txt
 
 # --- Compte FTP : identifiant faible générique, cible Hydra ---------------
 RUN useradd -m -s /usr/sbin/nologin ftpuser && echo 'ftpuser:ftp2024' | chpasswd
+RUN mkdir -p /home/ftpuser/ftp && echo 'FLAG{bruteforce_ftp_reussi}' > /home/ftpuser/ftp/flag.txt && chown -R ftpuser:ftpuser /home/ftpuser
 
 # --- Compte Telnet : compte de "synchro", capté en clair via ARP+sniffing --
 RUN useradd -m -s /bin/bash svc-sync && echo 'svc-sync:sync2026' | chpasswd
+RUN echo 'FLAG{arp_spoofing_sniffing_reussi}' > /home/svc-sync/flag.txt && chown svc-sync:svc-sync /home/svc-sync/flag.txt
 
 # --- SSH : auth par mot de passe autorisée, pas de restriction -------------
 RUN mkdir -p /var/run/sshd && \

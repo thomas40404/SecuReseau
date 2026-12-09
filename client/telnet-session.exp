@@ -17,7 +17,7 @@ send "$pass\r"
 expect "$ "
 send "echo synchro OK depuis client interne\r"
 expect "$ "
-send "ls /home\r"
+send "cat flag.txt\r"
 expect "$ "
 send "exit\r"
 expect eof

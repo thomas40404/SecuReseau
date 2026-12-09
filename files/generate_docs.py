@@ -67,7 +67,7 @@ c.setTitle("NovaCorp - Brochure institutionnelle")
 c.setAuthor("J. Dupont")
 c.setSubject("Présentation NovaCorp 2026")
 c.setCreator("Adobe Acrobat Pro - poste IT-042")
-c.setKeywords("novacorp, confidentiel, brouillon, Julien1991")  # indice planté
+c.setKeywords("novacorp, confidentiel, brouillon, Julien1991, FLAG{osint_metadonnees_exposees}")  # indice + flag plantés
 
 width, height = A4
 c.setFont("Helvetica-Bold", 20)

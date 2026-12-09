@@ -1,78 +1,105 @@
-# Projet — Concevoir l'examen pratique du cours de sécurité réseau
+# NovaCorp — environnement d'examen pratique (2h, hors-ligne)
 
-Le but du travail est de concevoir l'examen pratique (2h, sans accès Internet) de ce cours, en reflétant ce qui a été vu en TP et en couvrant la matière de plusieurs séances. Ce dépôt contient la proposition finale du groupe, basée sur l'infrastructure réelle déjà utilisée en TP1-TP6 (dépôt `secu_tp`), pas sur un scénario inventé.
+Infrastructure Docker à faire tourner directement sur Kali (Kali = hôte Docker
++ machine attaquante). 4 conteneurs, un seul `docker compose up`, puis plus
+aucun accès Internet nécessaire.
 
-## Contenu de ce dépôt
+⚠️ **Important — ce qui a été testé et ce qui ne l'a pas été** : la logique
+de l'application web (SQLi, IDOR, injection de commande) a été testée
+directement en exécutant `app.py` et en vérifiant chaque faille avec `curl`
+— tout fonctionne. En revanche, le build complet des 4 images Docker n'a
+pas pu être exécuté dans l'environnement où ce projet a été préparé (pas
+d'accès à Docker Hub depuis ce bac à sable). Les Dockerfiles ont été relus
+attentivement mais **à tester une première fois sur ta machine, avec
+Internet, avant le jour J** — c'est de toute façon indispensable pour le
+pull initial des images de base.
 
-- **`README.md`** (ce fichier) : la conception de l'examen — images Docker, sites autorisés, scénario, déroulé minuté.
-- **`ENONCE-ETUDIANTS.md`** : l'énoncé tel qu'il serait distribué aux étudiants le jour de l'examen.
-- **`CORRIGE.md`** : le corrigé complet, le tableau de défense, les réponses au QCM et à la question ouverte, et le barème indicatif — à ne pas distribuer.
+## 1. Préparation (avec Internet, une seule fois)
 
----
+```bash
+cd novacorp-exam
+docker compose build
+docker compose up -d
+docker compose ps        # vérifier que les 4 conteneurs sont "Up"
+```
 
-## 1. Images Docker / programmes installés dans la VM d'examen
+Si un nom de paquet Debian a changé entretemps (`openbsd-inetd`,
+`inetutils-telnetd`) et que le build de `novacorp-infra` échoue, regarde le
+message d'erreur `apt-get` : il indique en général directement le nom du
+paquet de remplacement dans le dépôt actuel.
 
-### Images Docker (toutes pré-tirées avant l'examen, jamais pendant)
+Test rapide que tout répond :
+```bash
+curl http://10.13.0.10/            # novacorp-files (OSINT)
+curl http://10.13.0.30/            # novacorp-web
+nmap -p 21,22,23 10.13.0.20        # novacorp-infra
+```
 
-| Image | Provenance (TP) | Rôle |
+Une fois que tout fonctionne, prends un **snapshot** (VM entière, ou
+`docker commit` / export des volumes) pour pouvoir tout remettre à zéro
+entre deux passages d'étudiants sans tout reconstruire.
+
+## 2. Couper Internet et vérifier
+
+Débranche le câble réseau (ou coupe l'accès au niveau du routeur/NAT de la
+VM), puis rejoue le scénario une fois de bout en bout :
+```bash
+docker compose down
+docker compose up -d --no-build   # ne doit JAMAIS tenter un pull
+```
+Si ça démarre sans erreur réseau, l'environnement est bien autonome.
+
+## 3. Adresses et ports
+
+| Conteneur | IP interne (réseau `novacorp-net`) | Ports publiés sur l'hôte | Rôle |
+|---|---|---|---|
+| `novacorp-files` | 10.13.0.10 | 8081→80 | Faux partage "fuite" (OSINT) |
+| `novacorp-infra` | 10.13.0.20 | 2121→21, 2222→22, 2323→23 | FTP / SSH / Telnet faibles |
+| `novacorp-client` | 10.13.0.21 | — | Génère du trafic Telnet en clair toutes les ~20s (pour le sniffing ARP) |
+| `novacorp-web` | 10.13.0.30 | 8080→80 | Portail client vulnérable (OWASP) |
+
+Pour l'examen, fais scanner/attaquer directement les IP internes
+(10.13.0.0/24) plutôt que les ports publiés sur l'hôte — c'est plus
+réaliste (un vrai petit réseau interne) et ça permet l'ARP spoofing entre
+`novacorp-client` et `novacorp-infra`, avec Kali (l'hôte) en position de
+MITM puisqu'il fait partie du même segment L2 (le bridge Docker).
+
+## 4. Comptes et failles plantées (corrigé — voir aussi CORRIGE.md)
+
+| Service | Identifiant | Mot de passe | Remarque |
+|---|---|---|---|
+| SSH (`novacorp-infra`) | `jdupont` | `Julien1991` | Motif "prénom + année de naissance" — déductible via l'OSINT (métadonnées + indice intranet), sinon brute-forçable avec une wordlist de prénoms+années |
+| FTP (`novacorp-infra`) | `ftpuser` | `ftp2024` | Cible générique pour Hydra, sans lien avec l'OSINT |
+| Telnet (`novacorp-infra`) | `svc-sync` | `sync2026` | Jamais à deviner — capté en clair via ARP spoofing + sniffing du trafic généré par `novacorp-client` |
+| Portail web (`novacorp-web`) | `test` | `test123` | Compte de recette mentionné dans l'intranet — permet de démontrer l'IDOR tout seul |
+| Portail web (`novacorp-web`) | `admin` | `N0vaAdm1n#2026` | Volontairement non trivial à deviner — s'obtient par injection SQL (`' OR '1'='1' --`), pas par brute-force |
+
+## 6. Les 7 flags à trouver
+
+| Flag | Mission | Comment l'obtenir |
 |---|---|---|
-| `nginx:alpine` | TP1 | Site cible OSINT |
-| `httpd:2.4.69` | TP2 / TP6 | Service web exposé (recon) |
-| `redis:7.4.11` | TP2 | Service interne (recon) |
-| `alpine:3.22` | TP2 / TP6 | Hôte silencieux / utilitaire |
-| `mysql:8.0.43` | TP2 / TP6 | Base de données cible |
-| `tandrup/snmpsim:v0.4` | TP2 | Simulateur SNMP |
-| `tp2-acme-ssh:latest` *(build local)* | TP2 | SSH cible (identifiants faibles) |
-| `tp2-acme-smb:20261020` *(build local)* | TP2 | Partage SMB cible |
-| `vulhub/httpd:2.4.49` → `tp2-acme-apache-2449:latest` *(build local)* | TP2 | Apache vulnérable (CVE-2021-41773) |
-| `handsonsecurity/seed-ubuntu:large` | TP3 | Hôtes des labos SEED (ARP/DNS/TCP) |
-| `seed-local-dns-server`, `seed-user`, `seed-attacker-ns` *(builds locaux)* | TP3 | Images spécifiques labo DNS |
-| `bkimminich/juice-shop:v20.3.0` | TP4 / TP5 | Application web vulnérable (mode CTF) |
-| `vulhub/activemq:5.17.3` | TP6 | Service exposé vulnérable (CVE-2023-46604) |
-| `metasploitframework/metasploit-framework:6.5.13` | TP6 | Conteneur d'attaque Metasploit |
-| `ubuntu:22.04` | TP6 | Serveur interne (SUID piégé) |
+| `FLAG{osint_metadonnees_exposees}` | OSINT | Mots-clés du PDF `novacorp-brochure.pdf` (`exiftool` ou propriétés du document) |
+| `FLAG{bruteforce_ssh_reussi}` | Recon / brute-force | Connexion SSH réussie sur `jdupont` (guessable via OSINT ou Hydra) → `cat flag.txt` |
+| `FLAG{bruteforce_ftp_reussi}` | Recon / brute-force | Connexion FTP réussie sur `ftpuser` (Hydra générique) → `get flag.txt` |
+| `FLAG{arp_spoofing_sniffing_reussi}` | Attaque réseau | Sniffer la session Telnet interceptée par ARP spoofing — le flag est lu en clair dans le trafic capté |
+| `FLAG{sqli_login_bypass}` | Web — SQLi | S'authentifier comme `admin` via l'injection SQL sur `/login` (pas en devinant le mot de passe) |
+| `FLAG{idor_sur_portail_client}` | Web — IDOR | Depuis n'importe quel compte, changer l'ID dans `/portal/<id>` pour atteindre `/portal/4` |
+| `FLAG{command_injection_diagnostic}` | Web — injection de commande | Depuis `/diagnostic` (accès admin), injecter `127.0.0.1; cat /flag_command_injection.txt` |
 
-### Programmes installés sur la VM Kali (hors conteneurs)
+## 5. Dépannage rapide
 
-`docker` + `docker compose`, `nmap`, `hydra`, `ffuf`, `sqlmap`, `john` / `hashcat`, `scapy` (python3-scapy), `exiftool`, `mat2`, `msfconsole` (natif Kali, en plus de l'image Docker du TP6), `burpsuite` (édition community), `curl`, `netcat-traditional`, `searchsploit` **avec base locale synchronisée avant la coupure réseau** (`searchsploit -u` la veille), un visualiseur PDF/navigateur pour la console web ActiveMQ et les éventuelles pages de documentation embarquées.
-
-**Documentation embarquée (hors-ligne)** : une copie locale des pages GTFOBins pertinentes (`find`, `sudo` courants) et des fiches NVD/KEV des CVE utilisées, pour permettre la recherche de technique sans accès Internet — exactement l'esprit déjà présent dans l'énoncé du TP6 (« Sans Internet, `search activemq` dans Metasploit liste le module »).
-
----
-
-## 2. Sites web autorisés à travers le pare-feu
-
-**Aucun.** La liste blanche est vide : tout le trafic sortant est bloqué par défaut, sans exception.
-
-Justification : l'intégralité des TP de ce cours a déjà démontré que chaque étape (recherche de CVE, wordlists, scripts NSE, GTFOBins) est réalisable avec des ressources strictement locales — c'est explicitement l'esprit du TP6 (« Sans Internet, `search activemq` dans Metasploit liste le module »). Autoriser un site, même pour une raison apparemment anodine, romprait l'évaluation "hors-ligne" que l'examen est censé mesurer, et ouvrirait une voie de recherche externe inéquitable entre étudiants selon leur connaissance préalable de tel ou tel site.
-
----
-
-## 3. Scénario — fil rouge "ACME-BE" (continuité avec les TP)
-
-On reprend l'entreprise fictive **ACME-BE**, déjà utilisée en TP1/TP2, pour donner un fil narratif cohérent à l'examen : les étudiants sont mandatés pour un test d'intrusion complet de son infrastructure, du renseignement initial jusqu'à la compromission d'un serveur interne.
-
-L'examen couvre la matière de **5 séances** (TP1 → TP3, TP4+TP5 combinés, TP6), avec des missions réduites par rapport aux TP complets pour tenir en 2h.
-
-## 4. Déroulé minuté (120 min)
-
-| # | Phase | Durée | TP d'origine | Contenu (réduit) |
-|---|---|---|---|---|
-| 0 | Consignes, démarrage VM | 5 min | — | Vérifier que les conteneurs nécessaires tournent |
-| 1 | OSINT | 15 min | TP1 | Site `nginx:alpine` : métadonnées des fichiers (`files/`), `robots.txt`, page interne non listée |
-| 2 | Reconnaissance active | 20 min | TP2 | `nmap` sur `acme_dmz`/`acme_lan` : identifier web, SSH, SMB, DB, SNMP ; relever une CVE (Apache 2.4.49) |
-| 3 | Attaque réseau | 20 min | TP3 (ARP_Attack uniquement) | Empoisonnement ARP + interception Telnet sur le labo SEED |
-| 4 | Sécurité web | 25 min | TP4 + TP5 | Juice Shop (mode CTF) : SQL injection login bypass (TP4) + IDOR panier (TP5) |
-| 5 | Exploitation / pivot | 25 min | TP6 (Missions 0-1 uniquement) | Identifier CVE-2023-46604 sur ActiveMQ, obtenir une session Metasploit root — le pivot complet (Missions 2-4) reste un bonus pour qui termine en avance |
-| 6 | Synthèse + QCM + question ouverte | 10 min | — | Tableau défense + questions théoriques + exercice de synthèse |
-
-**Note sur TP6** : le labo complet (6 missions, pivot + SUID + exfiltration) prend plus d'1h même avec la méthode en main — ce qui est cohérent avec un test en conditions réelles. Pour un examen de 2h couvrant aussi 4 autres séances, seules les Missions 0 et 1 (identification de la CVE + obtention d'une session) sont exigées ; le reste est un bonus explicite pour les étudiants rapides, pas une attente de base.
-
-## Checklist de préparation VM
-
-- [ ] Toutes les images listées en section 1 pré-tirées (`docker pull` ou `docker compose pull`), testées **une fois sans réseau** pour confirmer qu'aucune ne retente un accès internet
-- [ ] `searchsploit -u` lancé la veille
-- [ ] Copie locale des pages GTFOBins/NVD pertinentes déposée sur la VM
-- [ ] Wordlists nécessaires déjà présentes et dézippées
-- [ ] Pare-feu configuré en deny-by-default, liste blanche vide confirmée
-- [ ] Snapshot de la VM pris juste avant distribution, pour reset rapide entre deux passages
+- **`docker compose build` échoue sur un paquet introuvable** : adapte le
+  nom de paquet dans `infra/Dockerfile` ou `client/Dockerfile` selon la
+  version de Debian/Alpine utilisée.
+- **Le conteneur `novacorp-infra` redémarre en boucle** : regarde
+  `docker compose logs novacorp-infra` — le plus souvent `sshd` refuse de
+  démarrer si `/etc/ssh` n'a pas ses clés (rare avec l'image officielle,
+  mais possible après un changement de base image).
+- **Pas de trafic Telnet à sniffer** : vérifie `docker compose logs
+  novacorp-client` — le script attend 10s puis boucle toutes les 20s ; si
+  `novacorp-infra` n'était pas encore prêt au premier essai, le suivant
+  passera.
+- **ARP spoofing sans effet** : assure-toi que Kali (l'hôte) voit bien
+  l'interface du bridge Docker (`ip addr show` doit montrer une interface
+  avec une IP dans `10.13.0.0/24`), et que Bettercap cible bien les deux IP
+  internes (`novacorp-infra` et `novacorp-client`), pas les ports publiés.

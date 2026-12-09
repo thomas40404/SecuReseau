@@ -1,69 +1,124 @@
-# Corrigé — Examen "ACME-BE" (2h)
+# Corrigé — Examen "NovaCorp" (2h)
 
 **Ne pas distribuer aux étudiants.**
 
-## Mission 1 — OSINT (15 min)
+## Phase 1 — OSINT (15 min)
 
-Métadonnées des fichiers dans `site/files/` (auteur, logiciel, parfois GPS), page `interne-old/index.html` non liée mais accessible, `robots.txt` révélant un chemin "caché".
+Source : `http://10.13.0.10/` (ou `localhost:8081`), dossier "fuite" sans
+authentification.
 
-## Mission 2 — Recon réseau (20 min)
+- `docs/note-interne-migration.docx` → propriétés du fichier (clic droit →
+  Propriétés, ou `exiftool`/`mat2 -d`) : auteur **Julien Dupont**.
+- `docs/novacorp-brochure.pdf` → métadonnées : auteur `J. Dupont`, créateur
+  `Adobe Acrobat Pro`, mot-clé **`Julien1991`** glissé dans les Keywords —
+  indice le plus direct, trouvable en 2 minutes avec `exiftool`. Le champ
+  Keywords contient aussi directement **`FLAG{osint_metadonnees_exposees}`**.
+- `docs/equipe-it-novacorp.jpg` → EXIF GPS pointant sur **Louvain-la-Neuve**
+  + champ Artist "Julien Dupont".
+- `intranet.html` → confirme le prénom (annuaire), le motif de mot de passe
+  ("prénom + année de naissance"), et révèle l'existence du portail client
+  (`client.novacorp.local`) + le compte de recette `test/test123`.
 
-Services `httpd` (Apache 2.4.49 vulnérable à CVE-2021-41773, path traversal), SSH/SMB à identifiants faibles, MySQL, SNMP (communauté publique lisible).
+**Attendu** : nom complet de l'auteur, logiciel, ville, et surtout le
+rapprochement "le compte SSH `jdupont` doit suivre ce motif" — utile pour
+la phase brute-force.
 
-## Mission 3 — Attaque réseau (20 min)
+## Phase 2 — Recon réseau (20 min)
 
-ARP poisoning bidirectionnel (SEED labo ARP_Attack), interception Telnet en clair.
+```
+nmap -sS -sV -O --script vuln -p- 10.13.0.20
+```
 
-## Mission 4 — Web (25 min)
+Attendu : trois services identifiés (FTP bannière `vsFTPd 2.3.4`, SSH
+OpenSSH, Telnet). La bannière vsFTPd 2.3.4 est volontairement un clin
+d'œil à une CVE connue (CVE-2011-2523, backdoor) — exercice de
+reconnaissance/identification via `searchsploit vsftpd`, pas d'exploitation
+réelle attendue ici (c'est une bannière, pas le vrai binaire vulnérable).
 
-`' OR '1'='1' --` sur le login Juice Shop ; changement d'identifiant de panier/commande pour accéder aux données d'un autre compte (IDOR, sans lien avec la SQLi).
+## Phase 3 — Attaque réseau (25 min)
 
-## Mission 5 — Exploitation (25 min)
+```
+bettercap -iface <interface du bridge docker>
+> set arp.spoof.targets 10.13.0.20,10.13.0.21
+> arp.spoof on
+> net.sniff on
+```
 
-`CVE-2023-46604` (ActiveMQ OpenWire), module `exploit/multi/misc/apache_activemq_rce_cve_2023_46604`, session root obtenue.
+`novacorp-client` (10.13.0.21) se connecte en Telnet toutes les ~20s vers
+`novacorp-infra` (10.13.0.20) avec `svc-sync:sync2026` en clair, puis exécute
+`cat flag.txt`. Un étudiant qui laisse tourner le sniffing 20-30s doit voir
+ces identifiants passer, puis le contenu du flag dans la foulée.
 
-Bonus (pivot complet) : `route add`, SSH faible (`jump`/`jump3r!`), SUID `find` (GTFOBins), lecture `/etc/shadow` + base MySQL interne.
+**Attendu** : capture montrant login/mot de passe Telnet en clair, et
+**`FLAG{arp_spoofing_sniffing_reussi}`**.
 
-## Synthèse — tableau défense
+## Phase 4 — Brute-force (20 min)
+
+```
+hydra -l jdupont -P wordlist-prenoms-annees.txt ssh://10.13.0.20
+```
+
+Si la phase OSINT a été bien menée, le mot de passe `Julien1991` est déjà
+connu et cette étape sert juste à le confirmer/formaliser. Sinon, une
+wordlist construite sur le motif "Prénom+Année" (ex. générée avec un
+script combinant prénoms courants + années 1980-2000) doit le retrouver.
+Une fois connecté (`ssh jdupont@10.13.0.20`), `cat flag.txt` donne
+**`FLAG{bruteforce_ssh_reussi}`**.
+
+Prévoir aussi, en secours pour un groupe bloqué, une cible plus "bête" :
+```
+hydra -l ftpuser -P /usr/share/wordlists/rockyou.txt ftp://10.13.0.20
+```
+(`ftp2024` est dans rockyou.txt — brute-force classique sans lien OSINT.)
+Une fois connecté en FTP, `get flag.txt` donne **`FLAG{bruteforce_ftp_reussi}`**.
+
+## Phase 5 — OWASP web (30 min)
+
+Cible : `http://10.13.0.30/`
+
+1. **SQL injection** sur `/login` : `username = admin' --`, mot de passe
+   quelconque → connecté en tant qu'admin (id 4), la page affiche alors
+   **`FLAG{sqli_login_bypass}`** (ce flag n'apparaît que si la session est
+   réellement authentifiée comme admin — pas en consultant `/portal/4` en
+   IDOR depuis un autre compte).
+2. **IDOR** sur `/portal/<id>` : connecté avec n'importe quel compte (même
+   `test/test123`), changer l'URL en `/portal/4` → révèle la note interne
+   avec le flag `FLAG{idor_sur_portail_client}`. Ne nécessite PAS la SQLi.
+3. **Injection de commande** sur `/diagnostic` (accessible uniquement une
+   fois connecté en tant qu'admin, donc après la SQLi) : champ "Hôte à
+   tester" → `127.0.0.1; cat /flag_command_injection.txt` donne
+   **`FLAG{command_injection_diagnostic}`** (ou `127.0.0.1 && id` pour
+   une simple preuve d'exécution).
+
+## Phase 6 — Synthèse (10 min)
 
 | Faille | CWE / OWASP | Cause | Défense |
 |---|---|---|---|
-| Métadonnées exposées | A01 (classification) | Documents non nettoyés avant diffusion | `mat2` / nettoyage systématique avant publication |
-| Apache obsolète (path traversal) | A06 Vulnerable Components | Version non patchée | Patch management à jour |
-| Identifiants en clair (Telnet) | A02 Cryptographic Failures | Protocole non chiffré | Remplacer par SSH/TLS |
+| Métadonnées exposées | A01 (classification) | Documents non nettoyés avant diffusion | `mat2`/nettoyage systématique avant publication |
+| Service mal configuré, bannière verbeuse | A05 Security Misconfiguration | Bannière par défaut non modifiée | Masquer les bannières, mettre à jour les versions |
+| Identifiants en clair sur le réseau | A02 Cryptographic Failures | Telnet au lieu de SSH | Chiffrer tous les protocoles d'administration |
+| Mot de passe prévisible / absence de limitation | A07 Authentication Failures | Politique de mot de passe faible, pas de rate limiting | Politique forte + MFA + rate limiting |
 | SQL injection | A03 Injection | Requête construite par concaténation | Requêtes préparées / ORM |
 | IDOR | A01 Broken Access Control | Pas de vérification d'appartenance de l'objet | Vérifier l'autorisation à chaque requête, deny by default |
-| RCE ActiveMQ | A06 Vulnerable Components | CVE connue non patchée | Patch management, non-exposition directe du service |
-| Pivot / absence de segmentation | — | Aucun filtrage entre zones réseau | Segmentation réseau réelle, bastion dédié |
-| Élévation SUID | — | Bit SUID mal posé sur `find` | Principe du moindre privilège, audit régulier des SUID |
+| Injection de commande | A03 Injection | Entrée utilisateur passée à un shell | Éviter `shell=True`, whitelister les entrées |
 
-## QCM théorique — réponses
+## Récapitulatif des 7 flags
 
-1. b) Une réponse ARP gratuite ne peut que mettre à jour une entrée existante, jamais en créer une nouvelle.
-2. b) IDOR = accès à un objet via son identifiant ; mass assignment = champs acceptés sans liste blanche à l'écriture.
-3. b) Les SYN cookies encodent l'état dans le SYN-ACK lui-même, sans allouer de mémoire pour les connexions en attente.
-4. b) Un binaire SUID s'exécute avec les droits de son propriétaire.
-5. b) La route Metasploit n'existe que pour les modules Metasploit ; les autres programmes du système l'ignorent.
-
-## Question ouverte de synthèse — corrigé indicatif
-
-| Mission | Attaque menée | Défense principale | Tactique D3FEND |
-|---|---|---|---|
-| OSINT | Métadonnées de fichiers exposées | Nettoyage systématique des métadonnées avant publication (`mat2`), sensibilisation | **Harden** |
-| Recon | Service Apache obsolète, bannières verbeuses, identifiants faibles | Patch management à jour, masquage des bannières, politique de mots de passe forts | **Harden** |
-| Attaque réseau | Empoisonnement ARP, interception Telnet en clair | Dynamic ARP Inspection, remplacement de Telnet par SSH | **Harden** + **Detect** |
-| Web (SQLi, IDOR) | Requête construite par concaténation, absence de vérification d'autorisation | Requêtes préparées / ORM, contrôle d'autorisation systématique | **Harden** |
-| Exploitation | Service exposé non patché, absence de segmentation, SUID mal posé | Patch management, segmentation réseau réelle, audit des SUID | **Harden** + **Isolate** |
-
-**Conclusion attendue** : aucune mesure unique ne couvre tout, mais si une seule devait être priorisée, le patch management / la mise à jour des versions (tactique Harden) aurait cassé le plus grand nombre de ces attaques à la source — sans empêcher à lui seul l'OSINT ou l'IDOR, ce qui illustre la défense en profondeur. Une réponse argumentant différemment (par exemple en faveur de la segmentation réseau) doit être acceptée si bien justifiée.
+| Flag | Mission |
+|---|---|
+| `FLAG{osint_metadonnees_exposees}` | OSINT |
+| `FLAG{bruteforce_ssh_reussi}` | Brute-force SSH |
+| `FLAG{bruteforce_ftp_reussi}` | Brute-force FTP |
+| `FLAG{arp_spoofing_sniffing_reussi}` | Attaque réseau |
+| `FLAG{sqli_login_bypass}` | Web — SQLi |
+| `FLAG{idor_sur_portail_client}` | Web — IDOR |
+| `FLAG{command_injection_diagnostic}` | Web — injection de commande |
 
 ## Barème indicatif (/20)
 
-- OSINT : 2 points
-- Recon : 3 points
-- Attaque réseau : 3 points
-- Web : 4 points (SQLi 2, IDOR 2)
-- Exploitation : 4 points (identification CVE 1, session obtenue 3 ; bonus pivot complet +3 hors barème)
-- Synthèse (tableau défense) : 2 points
-- QCM (si fait) : 1 point bonus
-- Question ouverte (si faite) : 1 point bonus
+- OSINT : 3 points (auteur + ville + lien avec le motif de mot de passe)
+- Recon : 3 points (3 services identifiés + CVE/bannière documentée)
+- Attaque réseau : 4 points (capture des identifiants en clair)
+- Brute-force : 3 points (mot de passe SSH ou FTP trouvé + commande correcte)
+- Web : 5 points (SQLi 2, IDOR 2, Command Injection 1)
+- Synthèse : 2 points (tableau complet et cohérent)

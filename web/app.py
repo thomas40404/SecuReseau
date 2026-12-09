@@ -136,7 +136,13 @@ def portal(user_id):
     if not user:
         return "Client inconnu.", 404
 
-    return render_template("portal.html", user=user, invoices=invoices)
+    return render_template(
+        "portal.html",
+        user=user,
+        invoices=invoices,
+        session_role=session.get("role"),
+        session_user_id=session.get("user_id"),
+    )
 
 
 @app.route("/diagnostic", methods=["GET", "POST"])

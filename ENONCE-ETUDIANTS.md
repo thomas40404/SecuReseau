@@ -1,39 +1,55 @@
-# Examen pratique — Test d'intrusion ACME-BE (2h, hors-ligne)
+# Examen pratique — Test d'intrusion NovaCorp (2h)
 
-**Contexte.** ACME-BE, une entreprise fictive, vous a mandaté pour un test d'intrusion complet de son infrastructure. Vous disposez d'un poste Kali avec les cibles nécessaires déjà démarrées (voir feuille jointe pour les adresses). Aucun accès Internet n'est nécessaire ni autorisé pendant l'épreuve.
+**Contexte.** NovaCorp, une entreprise fictive, vous a mandaté pour un test
+d'intrusion interne. Vous disposez d'un poste Kali, d'un accès réseau vers
+l'infrastructure de NovaCorp, et d'un dossier de documents visiblement mal
+protégés retrouvé sur un partage réseau. Aucun accès Internet n'est
+nécessaire ni autorisé pendant l'épreuve.
 
-Rendez vos réponses dans un rapport court (captures + commandes utilisées), dans l'ordre des missions ci-dessous.
+Rendez vos réponses dans un rapport court (captures + commandes utilisées),
+dans l'ordre des missions ci-dessous. **Chaque mission cache un flag au
+format `FLAG{...}`** : notez-le dans votre rapport comme preuve que la
+mission est réussie, en plus des captures/commandes.
 
-## Mission 1 — OSINT (15 min)
+## Mission 1 — Reconnaissance passive (OSINT) — 15 min
 
-Le site public d'ACME-BE est accessible sur le port 8080. Identifiez au moins deux informations sensibles qui n'auraient pas dû être exposées (métadonnées de fichiers, page non référencée, etc.).
+Un dossier de partage réseau mal protégé a été repéré à l'adresse
+`http://10.13.0.10/`. Analysez les documents qui s'y trouvent et identifiez :
+- le nom d'un employé probablement responsable de la fuite ;
+- le logiciel utilisé pour créer un des documents ;
+- une localisation géographique ;
+- **un flag caché dans les métadonnées d'un des documents.**
 
 ## Mission 2 — Reconnaissance active (20 min)
 
-Scannez les réseaux `acme_dmz` et `acme_lan`. Listez les services identifiés, leurs versions, et une vulnérabilité connue associée à l'un d'eux.
+Un serveur interne est visible à l'adresse `10.13.0.20`. Scannez-le et
+identifiez les services qui tournent, leurs versions, et toute
+vulnérabilité connue associée.
 
-## Mission 3 — Attaque réseau (20 min)
+## Mission 3 — Attaque réseau (25 min)
 
-Sur le labo fourni, interceptez une session Telnet entre deux hôtes via empoisonnement ARP. Produisez une preuve (capture) des identifiants en clair.
+Un deuxième poste interne (`10.13.0.21`) communique régulièrement avec le
+serveur de la Mission 2. Interceptez ce trafic et récupérez tout élément
+sensible qui y circulerait en clair — **y compris un flag.**
 
-## Mission 4 — Sécurité web (25 min)
+## Mission 4 — Brute-force (20 min)
 
-Sur l'application fournie, contournez l'authentification par injection SQL, puis démontrez un accès non autorisé aux données d'un autre compte (IDOR).
+En vous appuyant sur ce que vous avez trouvé, tentez de vous authentifier
+sur un des services réseau du serveur `10.13.0.20`. Si nécessaire,
+effectuez un brute-force ciblé plutôt qu'exhaustif. **Une fois connecté,
+un flag vous attend dans le répertoire de l'utilisateur.**
 
-## Mission 5 — Exploitation (25 min)
+## Mission 5 — Sécurité applicative web (30 min)
 
-Identifiez le service exposé, sa CVE, et obtenez une session avec les privilèges du service via Metasploit.
-
-*(Bonus : pivotez vers le réseau interne et élevez vos privilèges sur le serveur atteint.)*
+Le portail client de NovaCorp est accessible à l'adresse
+`http://10.13.0.30/`. Trouvez au moins trois failles distinctes, chacune
+donnant accès à un flag différent :
+- contourner l'authentification par injection SQL ;
+- consulter les données d'un autre client que le vôtre (IDOR) ;
+- exécuter une commande sur le serveur.
 
 ## Synthèse (10 min)
 
-Pour chaque mission réalisée, indiquez : la cause, la catégorie OWASP/CWE correspondante, et la défense à mettre en œuvre.
-
-## QCM théorique (optionnel)
-
-5 questions à choix multiple sur les notions vues en TP (ARP, IDOR vs mass assignment, SYN cookies, SUID, routes Metasploit).
-
-## Question ouverte de synthèse (optionnel)
-
-Reprenez chacune des missions réalisées et indiquez, pour chacune, la mesure de défense qui aurait empêché ou détecté l'attaque, en la classant dans l'une des 7 tactiques D3FEND (Model, Harden, Detect, Isolate, Deceive, Evict, Restore). Terminez par une courte conclusion : si ACME-BE ne pouvait mettre en place qu'une seule de ces mesures avant les autres, laquelle choisiriez-vous, et pourquoi ?
+Pour chaque faille trouvée, indiquez : la cause, la catégorie OWASP/CWE
+correspondante, et la défense à mettre en œuvre. Récapitulez aussi les
+flags trouvés (7 au total, un par sous-mission).
