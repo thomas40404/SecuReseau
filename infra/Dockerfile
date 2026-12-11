@@ -9,6 +9,11 @@ RUN useradd -m -s /bin/bash jdupont && echo 'jdupont:Julien1991' | chpasswd
 RUN echo 'FLAG{bruteforce_ssh_reussi}' > /home/jdupont/flag.txt && chown jdupont:jdupont /home/jdupont/flag.txt
 
 # --- Compte FTP : identifiant faible générique, cible Hydra ---------------
+# vsftpd authentifie via PAM (pam_shells.so), qui refuse tout utilisateur
+# dont le shell n'est pas listé dans /etc/shells : sans la ligne ci-dessous,
+# ftpuser se voit refuser la connexion ("530 Login incorrect") même avec le
+# bon mot de passe, car /usr/sbin/nologin n'y figure pas par défaut.
+RUN echo '/usr/sbin/nologin' >> /etc/shells
 RUN useradd -m -s /usr/sbin/nologin ftpuser && echo 'ftpuser:ftp2024' | chpasswd
 RUN mkdir -p /home/ftpuser/ftp && echo 'FLAG{bruteforce_ftp_reussi}' > /home/ftpuser/ftp/flag.txt && chown -R ftpuser:ftpuser /home/ftpuser
 
