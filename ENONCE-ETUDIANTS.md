@@ -41,8 +41,9 @@ vulnérabilité connue associée.
 ## Mission 3 — Attaque réseau (25 min)
 
 Un deuxième poste interne (`10.13.0.21`) communique régulièrement avec le
-serveur de la Mission 2. Interceptez ce trafic et récupérez tout élément
-sensible qui y circulerait en clair — **y compris un flag.**
+serveur de la Mission 2. En utilisant **bettercap**, interceptez ce trafic
+et récupérez tout élément sensible qui y circulerait en clair — **y
+compris un flag.**
 
 *Page d'aide disponible : AIDE-MISSION-3.md*
 
