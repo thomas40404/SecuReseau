@@ -45,18 +45,30 @@ d'intercepteur), suivie d'une capture/analyse du trafic intercepté entre
    ```
    À partir de là, le trafic entre les deux machines transite par vous.
 
-6. **Démarrer le sniffing pour voir le contenu du trafic intercepté** :
+6. **`net.sniff` ne suffit pas pour lire le contenu.** La console de
+   bettercap ne décode pas le protocole Telnet : avec `net.sniff on` (même
+   avec `set net.sniff.verbose true`), vous ne verrez que des lignes du
+   type `tcp 10.13.0.21:xxxx > 10.13.0.20:telnet 32 bytes` — la taille des
+   paquets, jamais leur contenu. Pour lire réellement la session (et donc
+   le flag), **capturez en parallèle avec `tcpdump`**, dans un second
+   terminal, pendant que le spoofing ARP tourne dans le premier :
    ```
-   set net.sniff.verbose true
-   net.sniff on
+   sudo tcpdump -i <votre_interface> port 23 -w capture_mission3.pcap
    ```
    Laissez tourner 20 à 30 secondes : `novacorp-client` (10.13.0.21) se
    reconnecte périodiquement à `novacorp-infra` (10.13.0.20) — c'est cette
-   connexion qu'il faut intercepter.
+   connexion qu'il faut intercepter. Arrêtez avec `Ctrl+C`.
 
-7. **Arrêter proprement** une fois les identifiants/le flag récupérés :
+7. **Ouvrir la capture dans Wireshark** et lire la session en clair :
    ```
-   net.sniff off
+   wireshark capture_mission3.pcap
+   ```
+   Clic droit sur un paquet du port 23 → **Follow → TCP Stream**. Vous
+   obtenez la session Telnet complète et lisible (identifiant, mot de
+   passe, commande `cat flag.txt` et sa sortie, flag compris).
+
+8. **Arrêter proprement** bettercap une fois le flag récupéré :
+   ```
    arp.spoof off
    ```
    (`Ctrl+C` puis `quit` pour sortir de bettercap.)
@@ -65,7 +77,10 @@ d'intercepteur), suivie d'une capture/analyse du trafic intercepté entre
 un protocole non chiffré transmettra tout en clair, identifiants compris,
 et le flag s'y trouve directement dans la suite de la session interceptée.
 
-**Si vous ne voyez rien passer :** vérifiez que `arp.spoof.targets`
-contient bien les deux adresses (pas seulement une, sinon vous ne verrez
-le trafic que dans un sens), et que `net.sniff.verbose` est activé pour
-afficher le contenu des paquets et pas seulement leur en-tête.
+**Si `arp.spoof` répète `could not find spoof targets` ou que les
+endpoints apparaissent/disparaissent sans arrêt dans `net.show` :** ce
+n'est pas forcément bloquant. Si vous lancez bettercap directement sur
+l'interface du bridge Docker (celle visible dans `ip a`, de la forme
+`br-xxxxxxxx`), vous voyez déjà tout le trafic qui traverse ce bridge,
+avec ou sans ARP spoofing réussi — la capture `tcpdump` ci-dessus
+fonctionnera donc même si `arp.spoof` ne se stabilise jamais.
