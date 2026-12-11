@@ -1,9 +1,6 @@
 #!/bin/sh
 set -e
 
-# Telnet via inetd (en arrière-plan)
-/usr/sbin/inetd &
-
 # FTP
 /usr/sbin/vsftpd /etc/vsftpd.conf &
 
