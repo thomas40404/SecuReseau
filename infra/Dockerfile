@@ -32,7 +32,11 @@ RUN sed -i 's/^#\?anonymous_enable=.*/anonymous_enable=NO/' /etc/vsftpd.conf && 
     echo 'ftpd_banner=(vsFTPd 2.3.4)' >> /etc/vsftpd.conf
 
 # --- Telnet : activé via inetd (protocole en clair, pour le sniffing ARP) --
-RUN echo 'telnet stream tcp nowait root /usr/sbin/in.telnetd in.telnetd' >> /etc/inetd.conf
+# Le paquet inetutils-telnetd fournit le binaire /usr/sbin/telnetd (et non
+# /usr/sbin/in.telnetd, qui n'existe pas) : avec le mauvais chemin, inetd
+# ferme la connexion immédiatement sans lancer le service (poignée de main
+# TCP suivie d'un FIN, aucune donnée échangée).
+RUN echo 'telnet stream tcp nowait root /usr/sbin/telnetd telnetd' >> /etc/inetd.conf
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
