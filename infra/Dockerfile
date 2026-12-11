@@ -22,6 +22,10 @@ RUN mkdir -p /var/run/sshd && \
     sed -i 's/#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
 
 # --- vsftpd : bannière piégée pour la reconnaissance (version "historique") -
+# secure_chroot_dir n'est pas créé automatiquement dans cette image minimale :
+# sans lui, vsftpd plante au premier contact et nmap ne voit qu'un message
+# d'erreur à la place de la bannière de version.
+RUN mkdir -p /var/run/vsftpd/empty
 RUN sed -i 's/^#\?anonymous_enable=.*/anonymous_enable=NO/' /etc/vsftpd.conf && \
     sed -i 's/^#\?local_enable=.*/local_enable=YES/' /etc/vsftpd.conf && \
     sed -i 's/^#\?write_enable=.*/write_enable=YES/' /etc/vsftpd.conf && \
